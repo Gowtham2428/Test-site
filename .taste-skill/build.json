@@ -1,0 +1,11 @@
+{
+ "page": null,
+ "url": "http://127.0.0.1:5173/",
+ "root": null,
+ "kind": "place",
+ "category": "botanical skincare and natural ingredients",
+ "primary": "Shop beauty",
+ "rounds": 3,
+ "start": "2026-12-09T15:01:37.601Z",
+ "by": "gate.mjs --start"
+}
