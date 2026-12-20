@@ -1,0 +1,50 @@
+import express from 'express'
+import cors from 'cors'
+import helmet from 'helmet'
+import rateLimit from 'express-rate-limit'
+import cookieParser from 'cookie-parser'
+import { env } from './config/env.js'
+import { errorHandler, notFound } from './middleware/error.middleware.js'
+import { healthRouter } from './routes/health.routes.js'
+import { authRouter } from './routes/auth.routes.js'
+import { categoryRouter } from './routes/category.routes.js'
+import { productRouter } from './routes/product.routes.js'
+import { cartRouter } from './routes/cart.routes.js'
+import { wishlistRouter } from './routes/wishlist.routes.js'
+import { orderRouter } from './routes/order.routes.js'
+import { adminRouter } from './routes/admin.routes.js'
+import { paymentRouter } from './routes/payment.routes.js'
+import { adminManagementRouter } from './routes/admin-management.routes.js'
+import { reviewRouter } from './routes/review.routes.js'
+import { analyticsRouter } from './routes/analytics.routes.js'
+import { settingsRouter } from './routes/settings.routes.js'
+
+export const app = express()
+
+app.disable('x-powered-by')
+app.use(helmet())
+app.use(cors({ origin: env.FRONTEND_URL, credentials: true }))
+app.use(express.json({ limit: '1mb', verify: (request, _response, buffer) => { (request as typeof request & { rawBody?: Buffer }).rawBody = buffer } }))
+app.use(express.urlencoded({ extended: true, limit: '1mb' }))
+app.use(cookieParser())
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }))
+
+app.get('/', (_request, response) => {
+  response.json({ success: true, message: 'Mipri Nature API' })
+})
+
+app.use('/api/health', healthRouter)
+app.use('/api/auth', authRouter)
+app.use('/api/categories', categoryRouter)
+app.use('/api/products', productRouter)
+app.use('/api/cart', cartRouter)
+app.use('/api/wishlist', wishlistRouter)
+app.use('/api/orders', orderRouter)
+app.use('/api/admin', adminRouter)
+app.use('/api/admin', adminManagementRouter)
+app.use('/api/reviews', reviewRouter)
+app.use('/api/payments', paymentRouter)
+app.use('/api/analytics', analyticsRouter)
+app.use('/api/settings', settingsRouter)
+app.use(notFound)
+app.use(errorHandler)
