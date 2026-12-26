@@ -46,6 +46,7 @@ export type ApiProduct = {
   productType: 'finished-product' | 'raw-ingredient' | 'DIY-supply'
   category?: { name: string; slug: string } | string
   availableSizes?: string[]
+  variants?: Array<{ name: string; price?: number; stock?: number; sku?: string; unit?: string }>
   ingredients?: string[]
   benefits?: string[]
   usageInstructions?: string
@@ -79,8 +80,8 @@ export const api = {
   cart: {
     get: () => request('/cart'),
     add: (payload: { productId: string; quantity: number; variant?: string }) => request('/cart/add', { method: 'POST', body: JSON.stringify(payload) }),
-    update: (productId: string, quantity: number) => request(`/cart/update/${productId}`, { method: 'PUT', body: JSON.stringify({ quantity }) }),
-    remove: (productId: string) => request(`/cart/remove/${productId}`, { method: 'DELETE' }),
+    update: (productId: string, quantity: number, variant?: string) => request(`/cart/update/${productId}`, { method: 'PUT', body: JSON.stringify({ quantity, variant }) }),
+    remove: (productId: string, variant?: string) => request(`/cart/remove/${productId}${variant ? `?variant=${encodeURIComponent(variant)}` : ''}`, { method: 'DELETE' }),
     clear: () => request('/cart/clear', { method: 'DELETE' }),
   },
   wishlist: {

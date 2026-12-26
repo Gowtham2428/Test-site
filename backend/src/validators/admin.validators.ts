@@ -1,6 +1,13 @@
 import { z } from 'zod'
 
 const optionalStringArray = z.array(z.string().trim().max(200)).optional()
+const productVariant = z.object({
+  name: z.string().trim().min(1).max(40),
+  price: z.coerce.number().min(0).optional(),
+  stock: z.coerce.number().int().min(0).optional(),
+  sku: z.string().trim().max(80).optional(),
+  unit: z.enum(['mg', 'g', 'gm', 'kg', 'ml', 'l', 'piece']).optional(),
+})
 
 export const productAdminSchema = z.object({
   name: z.string().trim().min(2).max(180),
@@ -22,6 +29,7 @@ export const productAdminSchema = z.object({
   benefits: optionalStringArray,
   usageInstructions: z.string().trim().optional(),
   availableSizes: optionalStringArray,
+  variants: z.array(productVariant).default([]),
   tags: optionalStringArray,
   isFeatured: z.boolean().default(false),
   isBestSeller: z.boolean().default(false),

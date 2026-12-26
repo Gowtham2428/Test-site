@@ -7,6 +7,7 @@ export interface ProductVariant {
   price?: number
   stock?: number
   sku?: string
+  unit?: 'mg' | 'g' | 'gm' | 'kg' | 'ml' | 'l' | 'piece'
 }
 
 export interface ProductFields {
@@ -47,6 +48,7 @@ const variantSchema = new Schema<ProductVariant>({
   price: { type: Number, min: 0 },
   stock: { type: Number, min: 0 },
   sku: { type: String, trim: true },
+  unit: { type: String, enum: ['mg', 'g', 'gm', 'kg', 'ml', 'l', 'piece'] },
 }, { _id: false })
 
 const productSchema = new Schema<ProductFields>({

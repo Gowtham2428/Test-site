@@ -4,6 +4,7 @@ import { Upload, ImageOff, ArrowLeft, ArrowRight, Trash2 } from 'lucide-react'
 import { api, backendConfigured } from '../../lib/api'
 
 export type AdminCategory = { _id: string; name: string }
+export type ProductVariantDraft = { name: string; price: number; stock: number; unit: 'mg' | 'g' | 'gm' | 'kg' | 'ml' | 'l' | 'piece' }
 export type ProductDraft = {
   _id?: string
   name: string
@@ -23,6 +24,7 @@ export type ProductDraft = {
   isFeatured: boolean
   isBestSeller: boolean
   isNew: boolean
+  variants: ProductVariantDraft[]
 }
 
 const PRODUCT_TYPES: Array<{ value: ProductDraft['productType']; label: string }> = [
@@ -40,6 +42,7 @@ export function emptyDraft(): ProductDraft {
     category: '', productType: 'finished-product',
     price: 0, originalPrice: 0, costPrice: 0, stock: 0, lowStockThreshold: 5,
     images: [], isActive: true, isFeatured: false, isBestSeller: false, isNew: false,
+    variants: [],
   }
 }
 
@@ -64,6 +67,7 @@ export function draftFromProduct(product: any): ProductDraft {
     isFeatured: product.isFeatured ?? false,
     isBestSeller: product.isBestSeller ?? false,
     isNew: product.isNew ?? false,
+    variants: Array.isArray(product.variants) ? product.variants.map((variant: any) => ({ name: variant.name ?? '', price: variant.price ?? product.price ?? 0, stock: variant.stock ?? product.stock ?? 0, unit: variant.unit ?? 'g' })) : [],
   }
 }
 
@@ -84,6 +88,9 @@ export function validateDraft(draft: ProductDraft): Record<string, string> {
   if (!Number.isInteger(draft.lowStockThreshold) || draft.lowStockThreshold < 0) errors.lowStockThreshold = 'Threshold must be a whole number, 0 or more.'
   if (draft.originalPrice > 0 && draft.price > draft.originalPrice) errors.price = 'Selling price cannot be higher than the original price.'
   if (draft.images.length === 0) errors.images = 'Add at least one product image.'
+  const names = draft.variants.map((variant) => variant.name.trim().toLowerCase()).filter(Boolean)
+  if (new Set(names).size !== names.length) errors.variants = 'Variant names must be unique.'
+  if (draft.variants.some((variant) => !variant.name.trim() || variant.price < 0 || variant.stock < 0)) errors.variants = 'Each variant needs a name, valid price and stock.'
   return errors
 }
 
@@ -303,6 +310,7 @@ export default function ProductForm({
         costPrice: payload.costPrice,
         stock: payload.stock,
         lowStockThreshold: payload.lowStockThreshold,
+        variants: payload.variants.map((variant) => ({ ...variant, name: variant.name.trim() })),
         images: payload.images,
         isActive: payload.isActive,
         isFeatured: payload.isFeatured,
@@ -312,6 +320,7 @@ export default function ProductForm({
       if (values._id) await api.admin.updateProduct(values._id, body)
       else await api.admin.createProduct(body)
       toast.success(values._id ? 'Product updated' : activate === false ? 'Product saved as draft' : 'Product created')
+      window.dispatchEvent(new Event('mipri-products-sync'))
       setDirty(false)
       onSaved()
     } catch (error) {
@@ -437,6 +446,20 @@ export default function ProductForm({
             {errors.lowStockThreshold && <div style={errorStyle}>{errors.lowStockThreshold}</div>}
           </div>
         </div>
+      </div>
+
+      <div style={sectionStyle}>
+        <h3 style={{ fontFamily: 'Playfair Display, serif', fontSize: 15, color: '#244D3B', margin: '0 0 6px' }}>Purchase options</h3>
+        <p style={{ color: '#5a6158', fontSize: 12, margin: '0 0 14px' }}>Add sizes such as 100 ml, 250 g or 1 kg. Each option can have its own price and stock.</p>
+        {values.variants.map((variant, index) => <div key={index} style={{ display: 'grid', gridTemplateColumns: '1.2fr .8fr .8fr .8fr auto', gap: 8, alignItems: 'end', marginBottom: 8 }}>
+          <div><label style={labelStyle}>Label</label><input value={variant.name} placeholder="100 ml" onChange={(e) => { const next = [...values.variants]; next[index] = { ...variant, name: e.target.value }; set('variants', next) }} style={fieldStyle} /></div>
+          <div><label style={labelStyle}>Unit</label><select value={variant.unit} onChange={(e) => { const next = [...values.variants]; next[index] = { ...variant, unit: e.target.value as ProductVariantDraft['unit'] }; set('variants', next) }} style={fieldStyle}><option value="mg">mg</option><option value="g">g</option><option value="gm">gm</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">l</option><option value="piece">piece</option></select></div>
+          <div><label style={labelStyle}>Price (₹)</label><input type="number" min={0} value={variant.price} onChange={(e) => { const next = [...values.variants]; next[index] = { ...variant, price: Number(e.target.value) }; set('variants', next) }} style={fieldStyle} /></div>
+          <div><label style={labelStyle}>Stock</label><input type="number" min={0} value={variant.stock} onChange={(e) => { const next = [...values.variants]; next[index] = { ...variant, stock: Number(e.target.value) }; set('variants', next) }} style={fieldStyle} /></div>
+          <button type="button" onClick={() => set('variants', values.variants.filter((_, itemIndex) => itemIndex !== index))} style={{ ...fieldStyle, width: 40, color: '#8B2F2F', cursor: 'pointer' }}>×</button>
+        </div>)}
+        <button type="button" onClick={() => set('variants', [...values.variants, { name: '', price: values.price, stock: values.stock, unit: 'g' }])} style={{ border: '1px solid #244D3B', background: '#fff', color: '#244D3B', borderRadius: 8, padding: '9px 14px', cursor: 'pointer', fontSize: 12 }}>+ Add quantity option</button>
+        {errors.variants && <div style={errorStyle}>{errors.variants}</div>}
       </div>
 
       <div style={sectionStyle}>

@@ -33,13 +33,15 @@ export const createOrder: RequestHandler = async (request, response, next) => {
       const items = cart.items.map((cartItem) => {
         const product = productMap.get(cartItem.product.toString())
         if (!product) throw new AppError(409, 'One or more cart products are no longer available')
-        if (cartItem.quantity > product.stock) throw new AppError(409, `${product.name} does not have enough stock`)
+        const variant = cartItem.variant ? product.variants.find((item) => item.name === cartItem.variant) : undefined
+        if (cartItem.variant && !variant) throw new AppError(409, `${product.name} quantity option is no longer available`)
+        if (cartItem.quantity > (variant?.stock ?? product.stock)) throw new AppError(409, `${product.name} does not have enough stock`)
         return {
           product: product._id,
           name: product.name,
           slug: product.slug,
           variant: cartItem.variant,
-          price: product.price,
+          price: variant?.price ?? product.price,
           originalPrice: product.originalPrice,
           costPrice: product.costPrice ?? 0,
           quantity: cartItem.quantity,
@@ -47,7 +49,16 @@ export const createOrder: RequestHandler = async (request, response, next) => {
         }
       })
       for (const item of items) {
-        const updated = await Product.findOneAndUpdate({ _id: item.product, stock: { $gte: item.quantity } }, { $inc: { stock: -item.quantity } }, { session, new: true })
+        const product = productMap.get(item.product.toString())!
+        const variant = item.variant ? product.variants.find((entry) => entry.name === item.variant) : undefined
+        let updated
+        if (variant) {
+          if ((variant.stock ?? 0) < item.quantity) throw new AppError(409, 'Stock changed while placing the order; please try again')
+          variant.stock = (variant.stock ?? 0) - item.quantity
+          updated = await product.save({ session })
+        } else {
+          updated = await Product.findOneAndUpdate({ _id: item.product, stock: { $gte: item.quantity } }, { $inc: { stock: -item.quantity } }, { session, new: true })
+        }
         if (!updated) throw new AppError(409, 'Stock changed while placing the order; please try again')
         await StockMovement.create([{ product: item.product, productName: item.name, sku: String(updated.sku ?? ''), movementType: 'sale', quantity: item.quantity, previousStock: updated.stock + item.quantity, newStock: updated.stock, reason: 'Order placed', performedByName: 'System' }], { session })
       }
@@ -102,7 +113,10 @@ export const cancelMyOrder: RequestHandler = async (request, response, next) => 
       if (!order) throw new AppError(404, 'Order not found')
       if (!['Pending', 'Confirmed'].includes(order.orderStatus)) throw new AppError(409, 'This order can no longer be cancelled')
       for (const item of order.items) {
-        const updated = await Product.findOneAndUpdate({ _id: item.product }, { $inc: { stock: item.quantity } }, { session, new: true }).lean()
+        const product = await Product.findById(item.product).session(session)
+        if (!product) continue
+        const variant = item.variant ? product.variants.find((entry) => entry.name === item.variant) : undefined
+        const updated = variant ? (variant.stock = (variant.stock ?? 0) + item.quantity, await product.save({ session })) : await Product.findOneAndUpdate({ _id: item.product }, { $inc: { stock: item.quantity } }, { session, new: true })
         const newStock = updated?.stock ?? 0
         await StockMovement.create([{ product: item.product, productName: item.name, sku: String(updated?.sku ?? ''), movementType: 'cancellation', quantity: item.quantity, previousStock: Math.max(0, newStock - item.quantity), newStock, reason: `Order ${order.orderNumber} cancelled`, orderId: order._id, performedBy: order.user, performedByName: 'Customer' }], { session })
       }
@@ -174,7 +188,9 @@ export const updateAdminOrder: RequestHandler = async (request, response, next) 
 
     if (toStatus === 'Cancelled') {
       for (const item of current.items) {
-        const updated = await Product.findOneAndUpdate({ _id: item.product }, { $inc: { stock: item.quantity } }, { new: true }).lean()
+        const product = await Product.findById(item.product)
+        const variant = product && item.variant ? product.variants.find((entry) => entry.name === item.variant) : undefined
+        const updated = variant && product ? (variant.stock = (variant.stock ?? 0) + item.quantity, await product.save()) : await Product.findOneAndUpdate({ _id: item.product }, { $inc: { stock: item.quantity } }, { new: true })
         await StockMovement.create({
           product: item.product,
           productName: item.name,
