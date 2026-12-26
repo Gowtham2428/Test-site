@@ -144,6 +144,7 @@ Open the storefront at `http://localhost:5173` and the admin console at `http://
 | `JWT_ACCESS_SECRET` | **yes** (min 32 chars) | Signs the 15-minute access token. |
 | `JWT_REFRESH_SECRET` | **yes** (min 32 chars) | Signs the 7-day refresh token. |
 | `FRONTEND_URL` | **yes** | Allowed CORS origin, e.g. `http://localhost:5173`. |
+| `FRONTEND_URLS` | no | Optional comma-separated additional CORS origins. |
 | `CLOUDINARY_CLOUD_NAME` | no | Enables product image uploads. |
 | `CLOUDINARY_API_KEY` | no | Cloudinary key. |
 | `CLOUDINARY_API_SECRET` | no | Cloudinary secret. |

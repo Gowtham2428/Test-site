@@ -1,5 +1,5 @@
 import express from 'express'
-import cors from 'cors'
+import cors, { type CorsOptions } from 'cors'
 import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
 import cookieParser from 'cookie-parser'
@@ -23,7 +23,24 @@ export const app = express()
 
 app.disable('x-powered-by')
 app.use(helmet())
-app.use(cors({ origin: env.FRONTEND_URL, credentials: true }))
+const allowedOrigins = [env.FRONTEND_URL, ...(env.FRONTEND_URLS?.split(',') ?? [])]
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+const corsOptions: CorsOptions = {
+  origin: (requestOrigin, callback) => {
+    if (!requestOrigin || allowedOrigins.includes(requestOrigin)) {
+      callback(null, true)
+      return
+    }
+    callback(new Error('CORS origin not allowed: ' + requestOrigin))
+  },
+  credentials: true,
+  methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  optionsSuccessStatus: 204,
+  maxAge: 86400,
+}
+app.use(cors(corsOptions))
 app.use(express.json({ limit: '1mb', verify: (request, _response, buffer) => { (request as typeof request & { rawBody?: Buffer }).rawBody = buffer } }))
 app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 app.use(cookieParser())
