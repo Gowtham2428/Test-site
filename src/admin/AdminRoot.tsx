@@ -66,6 +66,12 @@ function AdminRoot() {
   const [authError, setAuthError] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileSidebar, setMobileSidebar] = useState(false)
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const close = () => setMobileSidebar(false)
+    desktop.addEventListener('change', close)
+    return () => desktop.removeEventListener('change', close)
+  }, [])
   const navigate = useNavigate()
 
   const redirectToLogin = () => navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`, { replace: true })
@@ -136,13 +142,18 @@ function AdminRoot() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 90 }} onClick={() => setMobileSidebar(false)} />
       )}
 
-      <aside style={{
+      <aside id="admin-navigation" className={mobileSidebar ? 'drawer-open' : ''}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && mobileSidebar) {
+            setMobileSidebar(false)
+            document.querySelector<HTMLButtonElement>('.admin-mobile-toggle')?.focus()
+          }
+        }} style={{
         ...sidebarStyle,
         width: mobileSidebar ? 260 : sidebarOpen ? 240 : 72,
         position: 'fixed',
         left: 0, top: 0, bottom: 0,
         zIndex: 100,
-        transform: window.innerWidth < 768 && !mobileSidebar ? 'translateX(-100%)' : 'none',
         transition: 'width 0.2s, transform 0.2s',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '20px 16px 18px', borderBottom: '1px solid #E9E1D3' }}>
@@ -157,7 +168,8 @@ function AdminRoot() {
           )}
         </div>
 
-        <nav style={{ flex: 1, overflowY: 'auto', padding: '12px 8px' }}>
+        {mobileSidebar && <button autoFocus className="drawer-close" onClick={() => setMobileSidebar(false)}>Close menu ×</button>}
+        <nav aria-label="Admin navigation" style={{ flex: 1, overflowY: 'auto', padding: '12px 8px' }}>
           {NAV_ITEMS.map((item) => {
             const active = item.end ? currentPath === item.to : currentPath === item.to || currentPath.startsWith(item.to + '/')
             return (
@@ -195,7 +207,7 @@ function AdminRoot() {
       </aside>
 
 
-      <div style={{
+      <div className="admin-content" style={{
         marginLeft: sidebarOpen ? 240 : 72,
         transition: 'margin 0.2s',
         minHeight: '100vh',
@@ -208,14 +220,15 @@ function AdminRoot() {
         }} className="admin-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <button
-              onClick={() => { if (window.innerWidth < 768) setMobileSidebar(true); else setSidebarOpen(!sidebarOpen) }}
+              onClick={() => setSidebarOpen(!sidebarOpen)}
               style={{ border: 0, background: 'transparent', color: '#5a6158', cursor: 'pointer', padding: 6 }}
               aria-label="Toggle sidebar"
             >
               {sidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
             </button>
             <button
-              onClick={() => setMobileSidebar(true)}
+              aria-label="Open admin menu" aria-expanded={mobileSidebar} aria-controls="admin-navigation"
+              onClick={() => { setSidebarOpen(true); setMobileSidebar(true) }}
               style={{ border: 0, background: 'transparent', color: '#5a6158', cursor: 'pointer', padding: 6, display: 'none' }}
               className="admin-mobile-toggle"
             >
@@ -301,20 +314,31 @@ button:not(:disabled):active { transform: translateY(1px); }
 button:disabled { cursor: not-allowed; }
 
 /* No horizontal scrolling: wide tables scroll inside their own container */
-.admin-shell { overflow-x: hidden; }
+.admin-shell { overflow-x: clip; }
+.admin-content, .admin-main * { min-width: 0; }
+.admin-main div:has(> table) { overflow-x: auto; max-width: 100%; }
+.drawer-close { background: white; border: 0; color: #244d3b; font-size: 16px; text-align: left; padding: 14px 20px; }
 .admin-main { min-width: 0; }
 .admin-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
-@media (max-width: 767px) {
-  .admin-mobile-toggle { display: block !important; }
+@media (max-width: 1023px) {
+  .admin-content { margin-left: 0 !important; }
+  #admin-navigation:not(.drawer-open) { transform: translateX(-100%); visibility: hidden; }
+  #admin-navigation nav button { font-size: 16px !important; min-height: 46px; }
+  .admin-header button[aria-label="Toggle sidebar"] { display:none; }
+  .admin-mobile-toggle { display: grid !important; place-items:center; width:44px; height:44px; }
   .admin-search { display: none !important; }
   .admin-main { padding: 14px !important; }
   .admin-user-meta { display: none !important; }
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .admin-search { display: block !important; }
 }
-@media (max-width: 480px) {
+@media (max-width: 767px) {
+  .admin-main [style*="grid-template-columns"]:not([style*="repeat(auto-fill"]) { grid-template-columns: minmax(0,1fr) !important; }
+  .admin-main [style*="justify-content: space-between"] { flex-wrap: wrap; gap: 10px; }
+  .admin-main input, .admin-main select, .admin-main svg, .admin-main canvas { max-width:100%; }
+  .admin-main [style*="grid-column: span"] { grid-column: 1 / -1 !important; }
   .admin-header { padding: 0 12px !important; }
 }
 
