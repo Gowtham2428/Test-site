@@ -23,7 +23,7 @@ export const app = express()
 
 app.disable('x-powered-by')
 app.use(helmet())
-const allowedOrigins = [env.FRONTEND_URL, ...(env.FRONTEND_URLS?.split(',') ?? [])]
+const allowedOrigins = [env.FRONTEND_URL,"https://test-site-seven-topaz.vercel.app", ...(env.FRONTEND_URLS?.split(',') ?? [])]
   .map((origin) => origin.trim())
   .filter(Boolean)
 const corsOptions: CorsOptions = {
