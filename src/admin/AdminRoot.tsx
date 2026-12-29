@@ -72,18 +72,13 @@ function AdminRoot() {
 
   useEffect(() => {
     if (!backendConfigured) { setChecking(false); return }
-    // Try the current session first; if the short-lived access token expired,
-    // attempt a silent refresh using the refresh cookie before giving up.
+    // The shared API client already retries /auth/me after a 401.
     api.auth.me()
       .then((res) => setUser((res.data as any).user))
-      .catch(() =>
-        api.auth.refresh()
-          .then((res) => setUser((res.data as any).user))
-          .catch((err) => {
-            setUser(null)
-            setAuthError(err instanceof Error ? err.message : 'Your session has expired')
-          }),
-      )
+      .catch((err) => {
+        setUser(null)
+        setAuthError(err instanceof Error ? err.message : 'Your session has expired')
+      })
       .finally(() => setChecking(false))
   }, [])
 

@@ -56,7 +56,11 @@ After the first deploy, check:
 https://<your-render-service>.onrender.com/api/health
 ```
 
-The response should report a successful health check. Then configure the frontend’s `VITE_API_URL` as:
+For Vercel, deploy the root `vercel.json` and set `VITE_API_URL=/api`. The rewrite points to `https://test-site-62tj.onrender.com`. Check that destination before deploying to a different service. Sign in again on the storefront so the browser stores the session on the storefront domain. Verify that GET `/api/auth/me` returns 200 with the expected role before opening `/admin`.
+
+For Brevo on Render, set `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=2525`, `SMTP_USER` to your Brevo SMTP login, `SMTP_PASS` to the SMTP key, and `EMAIL_FROM` to a verified sender. On Render the mailer also maps Brevo ports 25, 465 and 587 to 2525 with STARTTLS.
+
+For a same-site deployment without a proxy, configure the frontend’s `VITE_API_URL` as:
 
 ```text
 https://<your-render-service>.onrender.com/api
