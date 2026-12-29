@@ -22,6 +22,10 @@ import { settingsRouter } from './routes/settings.routes.js'
 export const app = express()
 
 app.disable('x-powered-by')
+// Render terminates TLS at its proxy and forwards the client IP in
+// X-Forwarded-For. Trust the first proxy hop so express-rate-limit can
+// identify clients correctly without triggering ERR_ERL_UNEXPECTED_X_FORWARDED_FOR.
+app.set('trust proxy', 1)
 app.use(helmet())
 const allowedOrigins = [env.FRONTEND_URL,"https://test-site-seven-topaz.vercel.app", ...(env.FRONTEND_URLS?.split(',') ?? [])]
   .map((origin) => origin.trim())
