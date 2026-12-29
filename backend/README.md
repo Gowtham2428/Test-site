@@ -159,7 +159,7 @@ Never commit `.env` files. Secrets are read only on the server and are never sen
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `VITE_API_URL` | **yes** | Backend base URL, e.g. `http://localhost:4000/api`. |
+| `VITE_API_URL` | **yes** | Backend base URL, e.g. `http://localhost:4000/api`. The frontend also normalizes a host-only value by adding `/api`, but configure the full `/api` URL in Vercel. |
 
 ## Admin login and access
 
