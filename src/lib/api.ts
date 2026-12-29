@@ -6,7 +6,12 @@ type ApiResponse<T> = { success: boolean; message?: string; data: T; pagination?
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
   const headers = options.body instanceof FormData ? { ...options.headers } : { 'Content-Type': 'application/json', ...options.headers }
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, credentials: 'include', headers })
+  const send = () => fetch(`${API_BASE_URL}${path}`, { ...options, credentials: 'include', headers })
+  let response = await send()
+  if (response.status === 401 && ['/auth/me', '/auth/profile', '/auth/change-password'].includes(path)) {
+    const refresh = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'include' })
+    if (refresh.ok) response = await send()
+  }
   if (options.method?.toUpperCase() === 'DELETE' && response.status === 204) {
     return { success: true, data: null as unknown as T }
   }
