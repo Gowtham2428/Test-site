@@ -65,6 +65,12 @@ export type ApiProduct = {
 }
 
 export const api = {
+  reviews: {
+    create: (productId: string, rating: number, comment: string) =>
+      request('/reviews/product/' + encodeURIComponent(productId), {
+        method: 'POST', body: JSON.stringify({rating, comment}),
+      }),
+  },
   products: {
     async list(params: Record<string, string | number | boolean | undefined> = {}) {
       const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)]))

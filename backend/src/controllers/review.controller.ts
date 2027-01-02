@@ -36,7 +36,13 @@ export const createProductReview: RequestHandler = async (request, response, nex
     if (typeof productId !== 'string' || !Types.ObjectId.isValid(productId)) throw new AppError(400, 'Invalid product id')
     const product = await Product.exists({ _id: productId, isActive: true })
     if (!product) throw new AppError(404, 'Product not found')
-    const verifiedPurchase = Boolean(await Order.exists({ user, paymentStatus: 'Paid', 'items.product': productId }))
+    const verifiedPurchase = Boolean(await Order.exists({
+      user, 'items.product': productId, orderStatus: { $nin: ['Cancelled', 'Returned'] },
+      $or: [
+        { paymentStatus: 'Paid' },
+        { paymentMethod: 'cod', orderStatus: 'Delivered', paymentStatus: 'Pending' },
+      ],
+    }))
     if (!verifiedPurchase) throw new AppError(403, 'Only customers who purchased this product can review it')
     try {
       const review = await Review.create({ user, product: productId, ...request.body, verifiedPurchase, isApproved: false })
